@@ -4,7 +4,9 @@
 import PromptSync from "prompt-sync";
 const prompt = PromptSync();
 
-import { procesarSolicitudesSoporte, procesarSolicitudesAcceso, procesarSolicitudesServicio } from "./modulos/index.js";
+import { procesarSolicitudesSoporte, procesarSolicitudesAcceso, procesarSolicitudesServicio, procesarSolicitudesAcademicas, procesarOperaciones,
+procesarSolicitudesAccesoV2, 
+ } from "./modulos/index.js";
 
 async function menu() {
   console.log(" MENÚ PRINCIPAL ");
@@ -146,14 +148,135 @@ case 3: {
 }
 
 
-    case 4:
-    break
+case 4: {
+  // Ejercicio 4 - Sistema de Validación y Procesamiento de Solicitudes Académicas
+  let solicitudes = [];
+  let cantidad = parseInt(prompt("¿Cuántas solicitudes desea ingresar? "));
 
-    case 5:
-    break
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Solicitud ${i + 1} ---`);
+    let id = parseInt(prompt("ID (entero positivo): "));
+    let nombre = prompt("Nombre del solicitante: ");
+    let tipo = prompt("Tipo de solicitud (string): ");
+    let prioridad = parseInt(prompt("Prioridad (1 a 5): "));
+    let estado = prompt("Estado inicial (true/false): ") === "true";
+    let requisitosCantidad = parseInt(prompt("¿Cuántos requisitos tiene esta solicitud?: "));
+    let requisitos = [];
+    for (let j = 0; j < requisitosCantidad; j++) {
+      let req = prompt(`Requisito ${j + 1} cumplido? (true/false): `) === "true";
+      requisitos.push(req);
+    }
 
-    case 6:
-    break
+    solicitudes.push({ id, nombre, tipo, prioridad, estado, requisitos });
+  }
+
+  const resultados = await procesarSolicitudesAcademicas(solicitudes);
+
+  console.log("\n--- Resultados por solicitud (Ejercicio 4) ---");
+  resultados.forEach((r) => {
+    if (r.estado === "Aprobada") {
+      console.log(`✔ Solicitud ${r.id} procesada correctamente (${r.motivo})`);
+    } else {
+      console.log(`✖ Solicitud ${r.id} rechazada: ${r.motivo}`);
+    }
+  });
+  break;
+}
+
+
+case 5: {
+  // Ejercicio 5 - Sistema de Procesos y Validación de Operaciones
+  let solicitudes = [];
+  let cantidad = parseInt(prompt("¿Cuántas solicitudes operativas desea ingresar? "));
+
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Solicitud ${i + 1} ---`);
+    let id = parseInt(prompt("ID (entero positivo): "));
+    let tipo = prompt('Tipo de operación (ej.: "debito", "credito", "consulta"): ');
+    let valor = parseFloat(prompt("Valor asociado (>= 0): "));
+    let estado = prompt('Estado inicial (true/false o "pendiente"/"activo"/"inactivo"): ');
+    // Normalizo estado: si escribe "true"/"false" lo convierto a boolean; si no, dejo string
+    if (estado === "true") estado = true;
+    else if (estado === "false") estado = false;
+    let prioridad = parseInt(prompt("Prioridad (1 a 5): "));
+
+    solicitudes.push({ id, tipo, valor, estado, prioridad });
+  }
+
+  const { resultados, resumen } = await procesarOperaciones(solicitudes);
+
+  console.log("\n--- Resultados por solicitud (Ejercicio 5) ---");
+  resultados.forEach((r) => {
+    console.log(`Solicitud ${r.id} → Estado: ${r.estado}`);
+    console.log(`Motivo: ${r.motivo}`);
+    if (r.mensajes.length > 0) {
+      console.log("Mensajes:");
+      r.mensajes.forEach((m) => console.log(` - ${m}`));
+    }
+    if (r.errores.length > 0) {
+      console.log("Errores:");
+      r.errores.forEach((e) => console.log(` - ${e}`));
+    }
+    console.log(" ");
+  });
+
+  console.log("\n--- Resumen general ---");
+  console.log(`Total: ${resumen.total}`);
+  console.log(`Aprobadas: ${resumen.aprobadas}`);
+  console.log(`Rechazadas: ${resumen.rechazadas}`);
+  console.log(`Inválidas: ${resumen.invalidas}`);
+  break;
+}
+
+
+case 6: {
+  // Ejercicio 6 - Sistema de Gestión y Validación de Solicitudes de Acceso (V2)
+  let solicitudes = [];
+  let cantidad = parseInt(prompt("¿Cuántas solicitudes de acceso desea ingresar? "));
+
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Solicitud ${i + 1} ---`);
+    let id = parseInt(prompt("ID (entero positivo): "));
+    let nombre = prompt("Nombre del solicitante: ");
+    let edad = parseInt(prompt("Edad (>= 18): "));
+    let rol = prompt('Rol solicitado (admin/usuario/invitado): ');
+    let permisosCantidad = parseInt(prompt("¿Cuántos permisos solicita?: "));
+    let permisos = [];
+    for (let j = 0; j < permisosCantidad; j++) {
+      let p = prompt(`Permiso ${j + 1} (ej.: leer, escribir, configurar): `);
+      permisos.push(p);
+    }
+    let estado = prompt('Estado actual ("pendiente", "revision", "nuevo"): ');
+    let aceptoCondiciones = prompt("¿Aceptó condiciones? (true/false): ") === "true";
+
+    solicitudes.push({ id, nombre, edad, rol, permisos, estado, aceptoCondiciones });
+  }
+
+  const { resultados, resumen } = await procesarSolicitudesAccesoV2(solicitudes);
+
+  console.log("\n--- Resultados por solicitud (Ejercicio 6) ---");
+  resultados.forEach((r) => {
+    console.log(`Solicitud ${r.id} → Estado: ${r.estadoFinal}`);
+    console.log(`Motivo: ${r.motivo}`);
+    if (r.mensajes.length > 0) {
+      console.log("Mensajes:");
+      r.mensajes.forEach((m) => console.log(` - ${m}`));
+    }
+    if (r.errores.length > 0) {
+      console.log("Errores:");
+      r.errores.forEach((e) => console.log(` - ${e}`));
+    }
+    console.log(" ");
+  });
+
+  console.log("\n--- Resumen general ---");
+  console.log(`Total: ${resumen.total}`);
+  console.log(`Aprobadas: ${resumen.aprobadas}`);
+  console.log(`Rechazadas: ${resumen.rechazadas}`);
+  console.log(`En revisión: ${resumen.enRevision}`);
+  break;
+}
+
 
     case 7:
     break
