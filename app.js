@@ -5,7 +5,8 @@ import PromptSync from "prompt-sync";
 const prompt = PromptSync();
 
 import { procesarSolicitudesSoporte, procesarSolicitudesAcceso, procesarSolicitudesServicio, procesarSolicitudesAcademicas, procesarOperaciones,
-procesarSolicitudesAccesoV2, 
+procesarSolicitudesAccesoV2, procesarTransacciones, procesarInventario, procesarOrdenes, procesarSoporteTecnico, procesarTransaccionesBancarias, 
+procesarSolicitudesSoporteV2, 
  } from "./modulos/index.js";
 
 async function menu() {
@@ -278,23 +279,242 @@ case 6: {
 }
 
 
-    case 7:
-    break
+case 7: {
+  // Ejercicio 7 - Sistemas de Gestión y Validación de Transacciones Financieras
+  let transacciones = [];
+  let cantidad = parseInt(prompt("¿Cuántas transacciones desea ingresar? "));
 
-    case 8:
-    break
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Transacción ${i + 1} ---`);
+    let idUsuario = parseInt(prompt("ID de usuario (entero positivo): "));
+    let tipo = prompt('Tipo ("ingreso" o "egreso"): ');
+    let monto = parseFloat(prompt("Monto (> 0): "));
+    let categoria = prompt('Categoría (ej.: "nomina", "venta", "compra", "transferencia"): ');
+    let fecha = prompt("Fecha (string): ");
 
-    case 9:
-    break
+    transacciones.push({ idUsuario, tipo, monto, categoria, fecha });
+  }
 
-    case 10:
-    break
+  const { saldosFinales, invalidas, mensajes, errores } = await procesarTransacciones(transacciones);
 
-    case 11:
-    break
+  console.log("\n--- Saldos finales por usuario (Ejercicio 7) ---");
+  saldosFinales.forEach((u) => {
+    const estado = u.negativo ? "NEGATIVO" : "OK";
+    console.log(`Usuario ${u.idUsuario} → Saldo: ${u.saldo} (${estado})`);
+  });
 
-    case 12:
-    break
+  if (invalidas.length > 0) {
+    console.log("\n--- Transacciones inválidas ---");
+    invalidas.forEach((t) => console.log(`Usuario ${t.idUsuario} → Motivo: ${t.motivo}`));
+  }
+
+  if (mensajes.length > 0) {
+    console.log("\n--- Mensajes informativos ---");
+    mensajes.forEach((m) => console.log(`- ${m}`));
+  }
+
+  if (errores.length > 0) {
+    console.log("\n--- Errores controlados ---");
+    errores.forEach((e) => console.log(`- ${e}`));
+  }
+  break;
+}
+
+
+case 8: {
+  // Ejercicio 8 - Sistema de Análisis y Control de Inventario por Lotes
+  let movimientos = [];
+  let cantidad = parseInt(prompt("¿Cuántos movimientos de inventario desea ingresar? "));
+
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Movimiento ${i + 1} ---`);
+    let idProducto = parseInt(prompt("ID del producto (entero positivo): "));
+    let nombreProducto = prompt("Nombre del producto: ");
+    let tipoMovimiento = prompt('Tipo de movimiento ("entrada" o "salida"): ');
+    let cantidadMov = parseInt(prompt("Cantidad (> 0): "));
+    let lote = prompt("Lote: ");
+    let activo = prompt("¿Producto activo? (true/false): ") === "true";
+
+    movimientos.push({ idProducto, nombreProducto, tipoMovimiento, cantidad: cantidadMov, lote, activo });
+  }
+
+  const { estadoFinal, rechazados, mensajes } = await procesarInventario(movimientos);
+
+  console.log("\n--- Estado final del inventario ---");
+  estadoFinal.forEach((p) => console.log(`Producto ${p.idProducto} → Cantidad: ${p.cantidad}`));
+
+  if (rechazados.length > 0) {
+    console.log("\n--- Movimientos rechazados ---");
+    rechazados.forEach((r) => console.log(`Producto ${r.idProducto} → Motivo: ${r.motivo}`));
+  }
+
+  if (mensajes.length > 0) {
+    console.log("\n--- Mensajes informativos ---");
+    mensajes.forEach((m) => console.log(`- ${m}`));
+  }
+  break;
+}
+
+case 9: {
+  // Ejercicio 9 - Sistema de Gestión y Validación de Órdenes de Servicio
+  let ordenes = [];
+  let cantidad = parseInt(prompt("¿Cuántas órdenes de servicio desea ingresar? "));
+
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Orden ${i + 1} ---`);
+    let id = parseInt(prompt("ID (entero positivo): "));
+    let cliente = prompt("Nombre del cliente: ");
+    let tipoServicio = prompt('Tipo de servicio ("mantenimiento", "instalacion", "soporte"): ');
+    let horas = parseInt(prompt("Número de horas (> 0): "));
+    let pagado = prompt("¿Pagado? (true/false): ") === "true";
+
+    ordenes.push({ id, cliente, tipoServicio, horas, pagado });
+  }
+
+  const resultados = await procesarOrdenes(ordenes);
+
+  console.log("\n--- Resultados por orden (Ejercicio 9) ---");
+  resultados.forEach((r) => {
+    if (r.estado === "Procesada") {
+      console.log(`✔ Orden ${r.id} procesada correctamente.`);
+      console.log(`Cliente: ${r.cliente}`);
+      console.log(`Servicio: ${r.servicio}`);
+      console.log(`Costo total: $${r.costo}`);
+    } else {
+      console.log(`✖ Error en la orden ${r.id}: ${r.errores.join(", ")}`);
+    }
+    console.log("Mensajes:");
+    r.mensajes.forEach((m) => console.log(` - ${m}`));
+    console.log(" ");
+  });
+  break;
+}
+
+
+case 10: {
+  // Ejercicio 10 - Sistema de Gestión y Validación de Solicitudes de Soporte Técnico
+  let solicitudes = [];
+  let cantidad = parseInt(prompt("¿Cuántas solicitudes de soporte desea ingresar? "));
+
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Solicitud ${i + 1} ---`);
+    let id = parseInt(prompt("ID (entero positivo): "));
+    let usuario = prompt("Usuario: ");
+    let tipo = prompt('Tipo ("hardware", "software", "red"): ');
+    let prioridad = parseInt(prompt("Prioridad (1 a 5): "));
+    let descripcion = prompt("Descripción (>= 10 caracteres): ");
+    let activo = prompt("¿Usuario activo? (true/false): ") === "true";
+
+    solicitudes.push({ id, usuario, tipo, prioridad, descripcion, activo });
+  }
+
+  const { resumen, invalidas, procesadas } = await procesarSoporteTecnico(solicitudes);
+
+  console.log("\n--- Resumen general ---");
+  console.log(`Total recibidas: ${resumen.total}`);
+  console.log(`Total válidas: ${resumen.validas}`);
+  console.log(`Total inválidas: ${resumen.invalidas}`);
+
+  if (invalidas.length > 0) {
+    console.log("\n--- Solicitudes inválidas ---");
+    invalidas.forEach((s) => console.log(`Solicitud ${s.id} → Motivo: ${s.motivo}`));
+  }
+
+  console.log("\n--- Solicitudes procesadas ---");
+  procesadas.forEach((p) => {
+    console.log(`ID: ${p.id} | Tipo: ${p.tipo} | Prioridad: ${p.prioridad} | Estado: ${p.estado}`);
+    console.log(`Detalle: ${p.detalle}`);
+    if (p.pasos.length > 0) {
+      console.log("Pasos:");
+      p.pasos.forEach((m) => console.log(` - ${m}`));
+    }
+    if (p.errores.length > 0) {
+      console.log("Errores:");
+      p.errores.forEach((e) => console.log(` - ${e}`));
+    }
+    console.log(" ");
+  });
+  break;
+}
+
+
+case 11: {
+  // Ejercicio 11 - Sistema de Análisis y Validación de Transacciones Bancarias
+  let transacciones = [];
+  let cantidad = parseInt(prompt("¿Cuántas transacciones desea ingresar? "));
+
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Transacción ${i + 1} ---`);
+    let id = parseInt(prompt("ID (entero positivo): "));
+    let cliente = prompt("Nombre del cliente: ");
+    let tipo = prompt('Tipo ("deposito" | "retiro" | "transferencia"): ');
+    let monto = parseFloat(prompt("Monto (> 0): "));
+    let autorizado = prompt("¿Autorizado? (true/false): ") === "true";
+
+    transacciones.push({ id, cliente, tipo, monto, autorizado });
+  }
+
+  const resultados = await procesarTransaccionesBancarias(transacciones);
+
+  console.log("\n--- Resumen general ---");
+  console.log(`Transacciones procesadas: ${transacciones.length}`);
+  console.log(`Transacciones válidas: ${resultados.validas.length}`);
+  console.log(`Transacciones rechazadas: ${resultados.invalidas.length}`);
+
+  if (resultados.invalidas.length > 0) {
+    console.log("\n--- Transacciones inválidas ---");
+    resultados.invalidas.forEach((t) => console.log(`ID ${t.id} → Motivo: ${t.motivo}`));
+  }
+
+  console.log("\n--- Totales por tipo ---");
+  console.log(`Total en depósitos: $${resultados.totales.depositos}`);
+  console.log(`Total en retiros: $${resultados.totales.retiros}`);
+  console.log(`Total en transferencias: $${resultados.totales.transferencias}`);
+  break;
+}
+
+
+case 12: {
+  // Ejercicio 12 - Sistema de Gestión y Validación de Solicitudes de Soporte Técnico (V2)
+  let solicitudes = [];
+  let cantidad = parseInt(prompt("¿Cuántas solicitudes desea ingresar? "));
+
+  for (let i = 0; i < cantidad; i++) {
+    console.log(`\n--- Solicitud ${i + 1} ---`);
+    let id = parseInt(prompt("ID (entero positivo): "));
+    let usuario = prompt("Usuario: ");
+    let tipo = prompt('Tipo ("hardware", "software", "red"): ');
+    let nivel = parseInt(prompt("Nivel de urgencia (1 a 5): "));
+    let activo = prompt("¿Solicitud activa? (true/false): ") === "true";
+
+    solicitudes.push({ id, usuario, tipo, nivel, activo });
+  }
+
+  const { validas, invalidas, procesadas } = await procesarSolicitudesSoporteV2(solicitudes);
+
+  console.log("\n--- Solicitudes inválidas ---");
+  invalidas.forEach((s) => console.log(`Solicitud ${s.id} → Motivo: ${s.motivo}`));
+
+  console.log("\n--- Solicitudes procesadas ---");
+  procesadas.forEach((p) => {
+    console.log(`ID: ${p.id} | Usuario: ${p.usuario} | Tipo: ${p.tipo} | Prioridad: ${p.prioridad} | Estado: ${p.estado}`);
+    console.log(`Detalle: ${p.detalle}`);
+    if (p.pasos.length > 0) {
+      console.log("Pasos:");
+      p.pasos.forEach((m) => console.log(` - ${m}`));
+    }
+    if (p.errores.length > 0) {
+      console.log("Errores:");
+      p.errores.forEach((e) => console.log(` - ${e}`));
+    }
+    console.log(" ");
+  });
+
+  console.log("\nProceso finalizado sin bloqueos.");
+  break;
+}
+
+
 
     case 13:
     break
